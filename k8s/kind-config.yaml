@@ -1,0 +1,12 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: call-center
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080   # call-center app
+        hostPort: 8080
+        protocol: TCP
+      - containerPort: 30432   # PostgreSQL — accessible from host
+        hostPort: 5432
+        protocol: TCP

@@ -1,0 +1,14 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: call-center
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # call-center app → NodePort 30080
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP
+      # optional: psql / pgAdmin tunnel → NodePort 30050
+      - containerPort: 30050
+        hostPort: 5050
+        protocol: TCP

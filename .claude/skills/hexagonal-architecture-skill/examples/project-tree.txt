@@ -1,0 +1,16 @@
+project/
+├── bootstrap/
+│   └── src/main/java/com/example/shop/bootstrap/
+├── adapter/
+│   └── src/main/java/com/example/shop/adapter/
+│       ├── in/rest/
+│       └── out/persistence/
+│           ├── inmemory/
+│           └── jpa/
+├── application/
+│   └── src/main/java/com/example/shop/application/
+│       ├── port/in/
+│       ├── port/out/persistence/
+│       └── service/
+└── model/
+    └── src/main/java/com/example/shop/model/

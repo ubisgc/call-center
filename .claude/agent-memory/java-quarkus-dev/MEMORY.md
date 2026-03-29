@@ -1,0 +1,3 @@
+- [CDI Producer Ambiguity Pattern](project_cdi_patterns.md) — Produce concrete type once; don't add redundant interface producers alongside
+- [ServerRequestFilter Pattern](project_filter_pattern.md) — Use Optional<RestResponse<Void>> return type, @Vetoed + producer wiring; avoid void+abortWith
+- [Test Isolation via Callback](project_test_isolation.md) — QuarkusTestBeforeEachCallback resets TeamStore/SuppressionRuleStore and re-seeds payments team before each test

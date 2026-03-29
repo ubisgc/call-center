@@ -1,0 +1,1 @@
+- [Angular Call-Center UI — codebase profile](project_angular_ui.md) — thin-service + component-state pattern is intentional; no state management layer

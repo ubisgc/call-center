@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: call-center
+  namespace: call-center
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: call-center
+  template:
+    metadata:
+      labels:
+        app: call-center
+    spec:
+      containers:
+        - name: call-center
+          image: call-center:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: call-center-config
+            - secretRef:
+                name: call-center-secret
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10

@@ -1,0 +1,27 @@
+# ClusterIP — internal access for the call-center app
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: call-center
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# NodePort — exposes PostgreSQL on host port 5432 (via kind extraPortMappings)
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-external
+  namespace: call-center
+spec:
+  type: NodePort
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+      nodePort: 30432

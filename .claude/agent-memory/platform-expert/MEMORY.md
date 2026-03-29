@@ -1,0 +1,1 @@
+- [Call-center Kubernetes infrastructure](project_k8s_infra.md) — kind manifests layout, Makefile targets, port mappings, credential conventions for local dev

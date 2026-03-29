@@ -1,0 +1,15 @@
+FROM eclipse-temurin:21-jre-alpine
+
+WORKDIR /app
+
+# Quarkus fast-jar layout
+COPY build/quarkus-app/lib/           lib/
+COPY build/quarkus-app/*.jar          ./
+COPY build/quarkus-app/app/           app/
+COPY build/quarkus-app/quarkus/       quarkus/
+
+EXPOSE 8080
+
+ENV JAVA_OPTS="-Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar quarkus-run.jar"]

@@ -1,0 +1,25 @@
+# Optional ingress — requires nginx ingress controller in the kind cluster.
+# Install with:
+#   kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+#
+# If you're using the NodePort service.yaml, this ingress is not needed for local kind access.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: call-center
+  namespace: call-center
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: call-center.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: call-center
+                port:
+                  number: 8080

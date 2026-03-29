@@ -1,0 +1,9 @@
+plugins {
+    id 'io.quarkus' version '3.9.5' apply false
+}
+
+subprojects {
+    apply plugin: 'java'
+    java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
+    repositories { mavenCentral() }
+}

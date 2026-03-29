@@ -1,0 +1,981 @@
+openapi: 3.0.3
+
+info:
+  title: Call-Center API
+  description: |
+    Phone alerting service for Grafana LGTM.
+
+    ## Authentication
+    - **Webhook endpoint**: `X-Grafana-Webhook-Secret` header (shared secret)
+    - **Twilio callback**: `X-Twilio-Signature` header (Twilio HMAC-SHA1)
+    - **Admin API**: `Authorization: Bearer <api-key>`
+  version: 1.0.0
+  contact:
+    name: Platform Team
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+tags:
+  - name: Webhook
+    description: Inbound alerts from Grafana Alertmanager
+  - name: Callback
+    description: Twilio call status and DTMF callbacks
+  - name: Teams
+    description: Team management
+  - name: On-Call
+    description: On-call schedule management
+  - name: Incidents
+    description: Incident visibility and manual actions
+  - name: Suppressions
+    description: Alert suppression rules
+
+# ─── Security schemes ────────────────────────────────────────────────────────
+
+components:
+  securitySchemes:
+    WebhookSecret:
+      type: apiKey
+      in: header
+      name: X-Grafana-Webhook-Secret
+    TwilioSignature:
+      type: apiKey
+      in: header
+      name: X-Twilio-Signature
+    AdminBearerToken:
+      type: http
+      scheme: bearer
+
+  # ─── Reusable schemas ──────────────────────────────────────────────────────
+
+  schemas:
+
+    # ── Grafana webhook payload ──────────────────────────────────────────────
+
+    GrafanaWebhookPayload:
+      type: object
+      required: [receiver, status, alerts]
+      properties:
+        receiver:
+          type: string
+          example: call-center
+        status:
+          type: string
+          enum: [firing, resolved]
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrafanaAlert'
+        groupLabels:
+          type: object
+          additionalProperties:
+            type: string
+        commonLabels:
+          type: object
+          additionalProperties:
+            type: string
+
+    GrafanaAlert:
+      type: object
+      required: [status, labels]
+      properties:
+        status:
+          type: string
+          enum: [firing, resolved]
+        labels:
+          type: object
+          required: [alertname, team, severity]
+          properties:
+            alertname:
+              type: string
+              example: HighErrorRate
+            team:
+              type: string
+              example: payments
+            stf:
+              type: string
+              example: checkout-service
+            severity:
+              type: string
+              example: critical
+          additionalProperties:
+            type: string
+        annotations:
+          type: object
+          properties:
+            description:
+              type: string
+              example: Error rate above 10% for the last 5 minutes
+          additionalProperties:
+            type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        fingerprint:
+          type: string
+          example: abc123def456
+
+    # ── Team ─────────────────────────────────────────────────────────────────
+
+    Team:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Matches alert label `team`
+          example: payments
+        displayName:
+          type: string
+          example: Payments Team
+        callCapPerHour:
+          type: integer
+          minimum: 1
+          example: 5
+        currentOnCall:
+          $ref: '#/components/schemas/OnCallEntry'
+          nullable: true
+
+    CreateTeamRequest:
+      type: object
+      required: [name, displayName]
+      properties:
+        name:
+          type: string
+          example: payments
+        displayName:
+          type: string
+          example: Payments Team
+        callCapPerHour:
+          type: integer
+          minimum: 1
+          default: 5
+          example: 5
+
+    UpdateTeamRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+        callCapPerHour:
+          type: integer
+          minimum: 1
+
+    # ── On-call ───────────────────────────────────────────────────────────────
+
+    OnCallEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Alice
+        phone:
+          type: string
+          example: "+4512345678"
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null means indefinite
+
+    SetOnCallRequest:
+      type: object
+      required: [name, phone]
+      properties:
+        name:
+          type: string
+          example: Alice
+        phone:
+          type: string
+          example: "+4512345678"
+        validFrom:
+          type: string
+          format: date-time
+          description: Defaults to now if omitted
+        validUntil:
+          type: string
+          format: date-time
+          nullable: true
+
+    # ── Incident ──────────────────────────────────────────────────────────────
+
+    Incident:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          example: a3f1c2d4e5b6...
+        alertName:
+          type: string
+          example: HighErrorRate
+        team:
+          type: string
+          example: payments
+        stf:
+          type: string
+          example: checkout-service
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [OPEN, ACKNOWLEDGED, RESOLVED]
+        openedAt:
+          type: string
+          format: date-time
+        acknowledgedAt:
+          type: string
+          format: date-time
+          nullable: true
+        acknowledgedBy:
+          type: string
+          nullable: true
+          example: "+4512345678"
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        callAttempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CallAttempt'
+
+    CallAttempt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        attemptNumber:
+          type: integer
+          example: 1
+        targetPhone:
+          type: string
+          example: "+45XXXX5678"
+          description: Partially masked in responses
+        targetName:
+          type: string
+          example: Alice
+        providerCallId:
+          type: string
+          example: CAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          nullable: true
+        outcome:
+          type: string
+          enum: [INITIATED, ANSWERED, NO_ANSWER, BUSY, FAILED, ACKNOWLEDGED, ESCALATED]
+        initiatedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        durationSeconds:
+          type: integer
+          nullable: true
+        dtmfResponse:
+          type: string
+          nullable: true
+          example: "1"
+
+    AcknowledgeRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          description: Optional note to attach to the acknowledgement
+          example: Investigating now
+
+    IncidentPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Incident'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
+    # ── Suppression rule ──────────────────────────────────────────────────────
+
+    SuppressionRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        teamName:
+          type: string
+          nullable: true
+          description: Null means rule applies globally
+          example: payments
+        alertNamePattern:
+          type: string
+          description: Java regex matched against alertname
+          example: ".*"
+        stfPattern:
+          type: string
+          nullable: true
+          description: Java regex matched against stf. Null matches any.
+          example: checkout-service
+        reason:
+          type: string
+          nullable: true
+          example: Planned maintenance window
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null means indefinite suppression
+
+    CreateSuppressionRequest:
+      type: object
+      required: [alertNamePattern]
+      properties:
+        teamName:
+          type: string
+          nullable: true
+        alertNamePattern:
+          type: string
+          default: ".*"
+        stfPattern:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+        validFrom:
+          type: string
+          format: date-time
+          description: Defaults to now if omitted
+        validUntil:
+          type: string
+          format: date-time
+          nullable: true
+
+    # ── Errors ────────────────────────────────────────────────────────────────
+
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_PAYLOAD
+            - UNAUTHORIZED
+            - TEAM_NOT_FOUND
+            - INCIDENT_NOT_FOUND
+            - SCHEDULE_ENTRY_NOT_FOUND
+            - SUPPRESSION_RULE_NOT_FOUND
+            - ALREADY_ACKNOWLEDGED
+            - CALL_DISPATCH_FAILED
+            - INTERNAL_ERROR
+        message:
+          type: string
+          example: No team found for name 'payments'
+        incidentId:
+          type: string
+          format: uuid
+          nullable: true
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing or invalid credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+# ─── Paths ────────────────────────────────────────────────────────────────────
+
+paths:
+
+  # ── Webhook ─────────────────────────────────────────────────────────────────
+
+  /webhook/grafana:
+    post:
+      tags: [Webhook]
+      summary: Receive alert from Grafana
+      description: |
+        Accepts Grafana Alertmanager webhook payloads.
+
+        Each alert in the `alerts[]` array is processed independently.
+
+        **Important**: this endpoint always returns `200 OK` for authenticated
+        requests — including deduplicated, suppressed, or rate-limited alerts.
+        This prevents Grafana from retrying on business-level drops.
+      security:
+        - WebhookSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrafanaWebhookPayload'
+            example:
+              receiver: call-center
+              status: firing
+              alerts:
+                - status: firing
+                  labels:
+                    alertname: HighErrorRate
+                    team: payments
+                    stf: checkout-service
+                    severity: critical
+                  annotations:
+                    description: Error rate above 10% for the last 5 minutes
+                  startsAt: "2026-03-28T10:00:00Z"
+                  endsAt: "0001-01-01T00:00:00Z"
+                  fingerprint: abc123
+              groupLabels:
+                team: payments
+              commonLabels:
+                severity: critical
+      responses:
+        "200":
+          description: Alert accepted (including suppressed/deduplicated)
+        "400":
+          description: Malformed payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Missing or invalid webhook secret
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ── Twilio callback ──────────────────────────────────────────────────────────
+
+  /callback/twilio:
+    post:
+      tags: [Callback]
+      summary: Twilio call status and DTMF callback
+      description: |
+        Receives call status updates and DTMF digit input from Twilio.
+
+        Twilio posts form-encoded data. Validated via `X-Twilio-Signature`.
+
+        **DTMF handling:**
+        - `Digits=1` → acknowledge the incident
+        - `Digits=9` → escalate immediately (skip remaining retries)
+        - No digits / timeout → schedule retry
+      security:
+        - TwilioSignature: []
+      parameters:
+        - name: incident
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Incident ID
+        - name: attempt
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Call attempt ID
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                CallSid:
+                  type: string
+                  example: CAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+                CallStatus:
+                  type: string
+                  enum: [queued, ringing, in-progress, completed, busy, failed, no-answer]
+                Digits:
+                  type: string
+                  description: DTMF digits pressed by recipient
+                  example: "1"
+      responses:
+        "200":
+          description: Callback accepted — empty TwiML response
+          content:
+            application/xml:
+              example: "<Response/>"
+        "403":
+          description: Invalid Twilio signature
+
+  # ── Teams ────────────────────────────────────────────────────────────────────
+
+  /admin/teams:
+    get:
+      tags: [Teams]
+      summary: List all teams
+      security:
+        - AdminBearerToken: []
+      responses:
+        "200":
+          description: List of teams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Team'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Teams]
+      summary: Create a team
+      security:
+        - AdminBearerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTeamRequest'
+      responses:
+        "201":
+          description: Team created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/teams/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags: [Teams]
+      summary: Get a team by ID
+      security:
+        - AdminBearerToken: []
+      responses:
+        "200":
+          description: Team found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Teams]
+      summary: Update a team
+      security:
+        - AdminBearerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTeamRequest'
+      responses:
+        "200":
+          description: Team updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Teams]
+      summary: Delete a team
+      security:
+        - AdminBearerToken: []
+      responses:
+        "204":
+          description: Team deleted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  # ── On-call ──────────────────────────────────────────────────────────────────
+
+  /admin/teams/{id}/oncall:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags: [On-Call]
+      summary: Get current on-call person for a team
+      security:
+        - AdminBearerToken: []
+      responses:
+        "200":
+          description: Current on-call entry (null body if nobody is on-call)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnCallEntry'
+              example: null
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [On-Call]
+      summary: Set the current on-call person (v1 static model)
+      description: Replaces the current indefinite on-call entry for the team.
+      security:
+        - AdminBearerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetOnCallRequest'
+      responses:
+        "200":
+          description: On-call updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnCallEntry'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  /admin/teams/{id}/schedule:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags: [On-Call]
+      summary: List schedule entries for a team
+      security:
+        - AdminBearerToken: []
+      responses:
+        "200":
+          description: Schedule entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OnCallEntry'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags: [On-Call]
+      summary: Add a schedule entry to a team
+      security:
+        - AdminBearerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetOnCallRequest'
+      responses:
+        "201":
+          description: Entry added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnCallEntry'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  /admin/teams/{id}/schedule/{entryId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    delete:
+      tags: [On-Call]
+      summary: Remove a schedule entry
+      security:
+        - AdminBearerToken: []
+      responses:
+        "204":
+          description: Entry removed
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  # ── Incidents ─────────────────────────────────────────────────────────────────
+
+  /admin/incidents:
+    get:
+      tags: [Incidents]
+      summary: List incidents
+      security:
+        - AdminBearerToken: []
+      parameters:
+        - name: team
+          in: query
+          schema:
+            type: string
+          description: Filter by team name
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [OPEN, ACKNOWLEDGED, RESOLVED]
+          description: Filter by status
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        "200":
+          description: Paginated list of incidents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentPage'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/incidents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags: [Incidents]
+      summary: Get incident with full call attempt history
+      security:
+        - AdminBearerToken: []
+      responses:
+        "200":
+          description: Incident found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  /admin/incidents/{id}/acknowledge:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      tags: [Incidents]
+      summary: Manually acknowledge an incident
+      security:
+        - AdminBearerToken: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeRequest'
+      responses:
+        "200":
+          description: Incident acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          description: Incident already acknowledged or resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ── Suppressions ──────────────────────────────────────────────────────────────
+
+  /admin/suppressions:
+    get:
+      tags: [Suppressions]
+      summary: List suppression rules
+      security:
+        - AdminBearerToken: []
+      parameters:
+        - name: team
+          in: query
+          schema:
+            type: string
+          description: Filter by team name
+        - name: activeOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Return only currently active rules
+      responses:
+        "200":
+          description: Suppression rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SuppressionRule'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Suppressions]
+      summary: Create a suppression rule
+      description: |
+        Creates a suppression rule. Useful for planned maintenance windows.
+
+        Set `validUntil` to automatically expire the rule.
+        Leave `teamName` null to suppress globally across all teams.
+      security:
+        - AdminBearerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSuppressionRequest'
+            example:
+              teamName: payments
+              alertNamePattern: ".*"
+              stfPattern: checkout-service
+              reason: Planned maintenance 22:00–04:00
+              validFrom: "2026-03-28T22:00:00Z"
+              validUntil: "2026-03-29T04:00:00Z"
+      responses:
+        "201":
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuppressionRule'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/suppressions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    delete:
+      tags: [Suppressions]
+      summary: Delete a suppression rule
+      security:
+        - AdminBearerToken: []
+      responses:
+        "204":
+          description: Rule deleted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'

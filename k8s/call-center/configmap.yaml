@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: call-center-config
+  namespace: call-center
+data:
+  QUARKUS_PROFILE:                    "kind"
+  QUARKUS_HTTP_PORT:                  "8080"
+  QUARKUS_DATASOURCE_DB_KIND:         "postgresql"
+  QUARKUS_DATASOURCE_JDBC_URL:        "jdbc:postgresql://postgres:5432/callcenter"
+  QUARKUS_DATASOURCE_USERNAME:        "callcenter"
+  QUARKUS_LOG_LEVEL:                  "INFO"
+  CALLCENTER_STORE_BACKEND:           "jpa"
+  CALLCENTER_CALL_MAX_RETRIES:        "3"
+  CALLCENTER_CALL_RETRY_INTERVAL_SECONDS: "180"
+  CALLCENTER_CALL_TIMEOUT_SECONDS:    "30"
+  CALLCENTER_DEDUP_WINDOW_MINUTES:    "30"
+  CALLCENTER_RATELIMIT_GLOBAL_CAP_PER_HOUR:  "50"
+  CALLCENTER_RATELIMIT_DEFAULT_TEAM_CAP_PER_HOUR: "5"
+  CALLCENTER_SERVER_BASE_URL:         "http://localhost:8080"
+  CALLCENTER_FALLBACK_TEAM_NAME:      "none"

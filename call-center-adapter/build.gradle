@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(':call-center-model')
+    implementation project(':call-center-application')
+    implementation enforcedPlatform("io.quarkus.platform:quarkus-bom:3.9.5")
+    implementation 'io.quarkus:quarkus-resteasy-reactive-jackson'
+    implementation 'io.quarkus:quarkus-smallrye-openapi'
+    implementation 'io.quarkus:quarkus-smallrye-health'
+    implementation 'io.quarkus:quarkus-hibernate-validator'
+    implementation 'io.quarkus:quarkus-hibernate-orm-panache'
+}

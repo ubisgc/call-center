@@ -1,0 +1,5 @@
+rootProject.name = 'call-center'
+include 'call-center-model'
+include 'call-center-application'
+include 'call-center-adapter'
+include 'call-center-bootstrap'

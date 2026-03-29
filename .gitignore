@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Quarkus
+**/target/
+.quarkus/
+
+# Secrets — copy from *.example and fill in; never commit
+k8s/postgres/secret.yaml
+k8s/call-center/secret.yaml
+
+# OS
+.DS_Store
+Thumbs.db
+
+node_modules/
+dist/
