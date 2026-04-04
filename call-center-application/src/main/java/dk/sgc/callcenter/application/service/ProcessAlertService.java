@@ -128,6 +128,7 @@ public class ProcessAlertService implements ProcessAlertUseCase {
                 alert.alertName(),
                 alert.stf(),
                 alert.description(),
+                alert.startsAt(),
                 Instant.now()
         );
     }

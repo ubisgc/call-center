@@ -6,6 +6,7 @@ import dk.sgc.callcenter.application.command.IncidentFilter;
 import dk.sgc.callcenter.application.command.PageResult;
 import dk.sgc.callcenter.model.alert.AlertFingerprint;
 import dk.sgc.callcenter.model.incident.Incident;
+import java.time.Instant;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -56,6 +57,12 @@ public class IncidentJpaAdapter implements PanacheRepositoryBase<IncidentEntity,
 
     public Optional<Incident> findActiveByFingerprintJpa(AlertFingerprint fingerprint) {
         return find("fingerprint = ?1 and status != 'RESOLVED'", fingerprint.value())
+                .firstResultOptional()
+                .map(EntityMapper::toIncident);
+    }
+
+    public Optional<Incident> findByFingerprintAndStartsAtJpa(AlertFingerprint fingerprint, Instant startsAt) {
+        return find("fingerprint = ?1 and startedAt = ?2", fingerprint.value(), startsAt)
                 .firstResultOptional()
                 .map(EntityMapper::toIncident);
     }

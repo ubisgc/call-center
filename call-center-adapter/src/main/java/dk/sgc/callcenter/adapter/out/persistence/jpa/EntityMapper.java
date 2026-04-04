@@ -54,6 +54,7 @@ public class EntityMapper {
                 e.getAlertName(),
                 e.getStf(),
                 e.getDescription(),
+                e.getStartedAt(),
                 e.getOpenedAt()
         );
         e.getAttempts().stream()
@@ -84,6 +85,7 @@ public class EntityMapper {
                 incident.stf(),
                 incident.description(),
                 incident.status().name(),
+                incident.startsAt(),
                 incident.openedAt()
         );
         entity.setAcknowledgedAt(incident.acknowledgedAt());

@@ -11,3 +11,9 @@ resources:
   - call-center/secret.yaml
   - call-center/deployment.yaml
   - call-center/service.yaml
+  - prometheus/configmap.yaml
+  - prometheus/deployment.yaml
+  - prometheus/service.yaml
+  - alertmanager/configmap.yaml
+  - alertmanager/deployment.yaml
+  - alertmanager/service.yaml

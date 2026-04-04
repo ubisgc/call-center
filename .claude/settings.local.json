@@ -62,7 +62,16 @@
       "Bash(kubectl get:*)",
       "Bash(kubectl logs:*)",
       "Bash(wait)",
-      "Bash(find /mnt/e/mystuff/claude/call-center/call-center-ui/src -type f -name *on-call* -o -name *oncall*)"
+      "Bash(find /mnt/e/mystuff/claude/call-center/call-center-ui/src -type f -name *on-call* -o -name *oncall*)",
+      "Bash(grep -r \"PanacheRepository\\\\|@Entity\\\\|EntityManager\\\\|Persistence\\\\|@Transactional\" /mnt/e/mystuff/claude/call-center/call-center-adapter/src/main/java/dk/sgc/callcenter/adapter/out/persistence/jpa/*.java)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Read(//root/.claude/plans/**)",
+      "Bash(./gradlew clean:*)",
+      "WebFetch(domain:prometheus.io)",
+      "WebSearch",
+      "WebFetch(domain:gist.github.com)",
+      "Bash(./gradlew :call-center-bootstrap:compileTestJava)"
     ]
   }
 }

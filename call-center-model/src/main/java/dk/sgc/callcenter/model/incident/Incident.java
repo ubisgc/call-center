@@ -16,6 +16,7 @@ public class Incident {
     private final String alertName;
     private final String stf;
     private final String description;
+    private final Instant startsAt;
     private final Instant openedAt;
 
     private IncidentStatus status;
@@ -31,6 +32,7 @@ public class Incident {
             String alertName,
             String stf,
             String description,
+            Instant startsAt,
             Instant openedAt
     ) {
         this.id = id;
@@ -39,6 +41,7 @@ public class Incident {
         this.alertName = alertName;
         this.stf = stf;
         this.description = description;
+        this.startsAt = startsAt;
         this.openedAt = openedAt;
         this.status = IncidentStatus.OPEN;
         this.attempts = new ArrayList<>();
@@ -86,6 +89,7 @@ public class Incident {
     public String stf() { return stf; }
     public String description() { return description; }
     public IncidentStatus status() { return status; }
+    public Instant startsAt() { return startsAt; }
     public Instant openedAt() { return openedAt; }
     public Instant acknowledgedAt() { return acknowledgedAt; }
     public String acknowledgedBy() { return acknowledgedBy; }

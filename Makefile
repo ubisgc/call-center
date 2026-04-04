@@ -39,7 +39,7 @@ kind-deploy: ## Build image and deploy call-center app to Kind
 
 # ── Image management ───────────────────────────────────────────────────────────
 build-image: ## Build Quarkus JVM Docker image and load into Kind
-	./gradlew build -x test
+	./gradlew build -x test -Dquarkus.profile=kind
 	docker build -f $(DOCKERFILE) -t $(IMAGE) call-center-bootstrap
 	kind load docker-image $(IMAGE) --name $(CLUSTER_NAME)
 

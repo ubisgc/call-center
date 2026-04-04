@@ -9,6 +9,7 @@ public record Alert(
         String stf,
         String description,
         AlertStatus status,
+        Instant startsAt,
         Instant receivedAt,
         String rawPayload
 ) {}

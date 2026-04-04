@@ -1,0 +1,72 @@
+Test findings:
+
+ui-designer og anguler-developer
+On the onecall panel add date and time picker
+On the dashboard, all types must be displayed and for all teams, it must be possible to filter on teams and incident status, and the ability to sort on the individual columns.
+
+Quarkus-dev
+Openapi spec should document the different value sets for fields with ENUM
+
+Start on v0.2
+
+Remember to start with design and review, before implementaion
+
+Quarkus-dev
+It should be possible via properties to choose whether to work with an in memory database, try to find a inmemory database where the same schema can bee used as in the remote PostgreSQL database or whether to connect to a remote database for the current database in Kind setup
+
+Platform Expert
+Make kind set for the first time with database support, it should be possible to connect to the database from remote
+Make a make file that can be used to start up all components, quarkus app it should be possible to choose in memory db or the remote db in Kind, node.js app and Kind database server setup
+
+Quarkus-dev 
+Openapi spec skal dokumentere de forskellige værdi set for felter med ENUM
+
+anguler-dev
+The date selectter onlu show a button for a date picker now picker is showing when click the icon
+
+
+
+
+{
+      "receiver": "call-center",
+      "status": "firing",
+      "alerts": [
+        {
+          "status": "firing",
+          "labels": {
+            "team": "payments",
+            "alertname": "PaymentGatewayDown",
+            "stf": "pay",
+            "severity": "critical"
+          },
+          "annotations": {
+            "summary": "Payment gateway is not responding"
+          },
+          "startsAt": "2026-03-29T10:00:00Z",
+          "fingerprint": "123456791"
+        }
+      ]
+    }
+
+
+{
+      "receiver": "call-center",
+      "status": "resolved",
+      "alerts": [
+        {
+          "status": "resolved",
+          "labels": {
+            "team": "payments",
+            "alertname": "PaymentGatewayDown",
+            "stf": "pay",
+            "severity": "critical"
+          },
+          "annotations": {
+            "summary": "Payment gateway is not responding"
+          },
+          "startsAt": "2026-03-29T21:00:00Z",
+          "fingerprint": "123456790"
+        }
+      ]
+    }
+

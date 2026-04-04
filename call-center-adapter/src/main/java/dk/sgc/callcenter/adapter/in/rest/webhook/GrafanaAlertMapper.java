@@ -18,8 +18,14 @@ public class GrafanaAlertMapper {
         String description = extractAnnotation(grafanaAlert.annotations(), "description");
         AlertStatus status = resolveStatus(grafanaAlert.status());
         AlertFingerprint fingerprint = AlertFingerprint.from(grafanaAlert.fingerprint());
+        Instant startsAt = parseInstant(grafanaAlert.startsAt());
 
-        return new Alert(fingerprint, alertName, team, stf, description, status, Instant.now(), rawPayload);
+        return new Alert(fingerprint, alertName, team, stf, description, status, startsAt, Instant.now(), rawPayload);
+    }
+
+    private static Instant parseInstant(String value) {
+        if (value == null || value.isBlank()) return Instant.now();
+        try { return Instant.parse(value); } catch (Exception e) { return Instant.now(); }
     }
 
     private static String extractLabel(Map<String, String> labels, String key, String defaultValue) {

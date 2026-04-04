@@ -13,7 +13,7 @@ public class IncidentEntity {
     @Id
     UUID id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     String fingerprint;
 
     @Column(name = "alert_name", nullable = false)
@@ -28,6 +28,9 @@ public class IncidentEntity {
 
     @Column(nullable = false)
     String status;
+
+    @Column(name = "started_at", nullable = false)
+    Instant startedAt;
 
     @Column(name = "opened_at", nullable = false)
     Instant openedAt;
@@ -48,7 +51,7 @@ public class IncidentEntity {
     protected IncidentEntity() {}
 
     public IncidentEntity(UUID id, String fingerprint, String alertName, String teamName,
-                           String stf, String description, String status, Instant openedAt) {
+                           String stf, String description, String status, Instant startedAt, Instant openedAt) {
         this.id = id;
         this.fingerprint = fingerprint;
         this.alertName = alertName;
@@ -56,11 +59,13 @@ public class IncidentEntity {
         this.stf = stf;
         this.description = description;
         this.status = status;
+        this.startedAt = startedAt;
         this.openedAt = openedAt;
     }
 
     public UUID getId() { return id; }
     public String getFingerprint() { return fingerprint; }
+    public Instant getStartedAt() { return startedAt; }
     public String getAlertName() { return alertName; }
     public String getTeamName() { return teamName; }
     public String getStf() { return stf; }

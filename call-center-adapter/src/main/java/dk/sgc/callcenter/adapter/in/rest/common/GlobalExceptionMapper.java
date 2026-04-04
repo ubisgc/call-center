@@ -4,6 +4,7 @@ import dk.sgc.callcenter.application.exception.AlreadyAcknowledgedException;
 import dk.sgc.callcenter.application.exception.IncidentNotFoundException;
 import dk.sgc.callcenter.application.exception.TeamNotFoundException;
 import jakarta.validation.ValidationException;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -19,6 +20,9 @@ public class GlobalExceptionMapper implements ExceptionMapper<Exception> {
 
     @Override
     public Response toResponse(Exception exception) {
+        if (exception instanceof WebApplicationException e) {
+            return e.getResponse();
+        }
         if (exception instanceof TeamNotFoundException e) {
             return notFound("TEAM_NOT_FOUND", e.getMessage());
         }

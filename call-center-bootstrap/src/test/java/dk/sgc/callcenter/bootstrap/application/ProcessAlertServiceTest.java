@@ -15,6 +15,7 @@ import dk.sgc.callcenter.model.alert.Alert;
 import dk.sgc.callcenter.model.alert.AlertFingerprint;
 import dk.sgc.callcenter.model.alert.AlertStatus;
 import dk.sgc.callcenter.model.incident.Incident;
+import dk.sgc.callcenter.model.incident.IncidentStatus;
 import dk.sgc.callcenter.model.oncall.MemberRole;
 import dk.sgc.callcenter.model.oncall.OnCallEntry;
 import dk.sgc.callcenter.model.oncall.Team;
@@ -121,9 +122,9 @@ class ProcessAlertServiceTest {
     }
 
     @Test
-    void resolvedAlertResolvesExistingIncident() {
+    void resolvedAlertResolvesOpenIncident() {
         Alert alert = resolvedAlert("HighCPU", "payments");
-        Incident existingIncident = openIncident(alert.fingerprint());
+        Incident existingIncident = openIncident(alert.fingerprint(), alert.startsAt());
 
         when(incidentStore.findActiveByFingerprint(alert.fingerprint()))
                 .thenReturn(Optional.of(existingIncident));
@@ -131,6 +132,22 @@ class ProcessAlertServiceTest {
         processAlertService.process(alert);
 
         verify(incidentStore).update(existingIncident);
+        verify(callOrchestrationService, never()).initiateCall(any(), any());
+    }
+
+    @Test
+    void resolvedAlertResolvesAcknowledgedIncident() {
+        Alert alert = resolvedAlert("HighCPU", "payments");
+        Incident existingIncident = openIncident(alert.fingerprint(), alert.startsAt());
+        existingIncident.acknowledge("Alice");
+
+        when(incidentStore.findActiveByFingerprint(alert.fingerprint()))
+                .thenReturn(Optional.of(existingIncident));
+
+        processAlertService.process(alert);
+
+        verify(incidentStore).update(existingIncident);
+        assertEquals(IncidentStatus.RESOLVED, existingIncident.status());
         verify(callOrchestrationService, never()).initiateCall(any(), any());
     }
 
@@ -149,12 +166,12 @@ class ProcessAlertServiceTest {
 
     private Alert firingAlert(String alertName, String team) {
         AlertFingerprint fp = AlertFingerprint.from("fp-" + alertName + "-" + team);
-        return new Alert(fp, alertName, team, "", "CPU high", AlertStatus.FIRING, Instant.now(), "{}");
+        return new Alert(fp, alertName, team, "", "CPU high", AlertStatus.FIRING, Instant.now(), Instant.now(), "{}");
     }
 
     private Alert resolvedAlert(String alertName, String team) {
         AlertFingerprint fp = AlertFingerprint.from("fp-" + alertName + "-" + team);
-        return new Alert(fp, alertName, team, "", "CPU high", AlertStatus.RESOLVED, Instant.now(), "{}");
+        return new Alert(fp, alertName, team, "", "CPU high", AlertStatus.RESOLVED, Instant.now(), Instant.now(), "{}");
     }
 
     private OnCallEntry onCallEntry() {
@@ -166,7 +183,7 @@ class ProcessAlertServiceTest {
         return new Team(UUID.randomUUID(), "payments", "Payments", 5);
     }
 
-    private Incident openIncident(AlertFingerprint fingerprint) {
-        return new Incident(UUID.randomUUID(), fingerprint, "payments", "HighCPU", "", "desc", Instant.now());
+    private Incident openIncident(AlertFingerprint fingerprint, Instant startsAt) {
+        return new Incident(UUID.randomUUID(), fingerprint, "payments", "HighCPU", "", "desc", startsAt, Instant.now());
     }
 }

@@ -17,6 +17,7 @@ import dk.sgc.callcenter.application.port.out.AlertEventStore;
 import dk.sgc.callcenter.application.port.out.DedupPort;
 import dk.sgc.callcenter.application.port.out.IncidentStore;
 import dk.sgc.callcenter.application.port.out.RateLimitPort;
+import java.time.Instant;
 import dk.sgc.callcenter.application.port.out.RetrySchedulerPort;
 import dk.sgc.callcenter.application.port.out.SuppressionRuleStore;
 import dk.sgc.callcenter.application.port.out.TeamStore;
@@ -76,6 +77,11 @@ public class AdapterConfig {
             @Override
             public Optional<Incident> findActiveByFingerprint(AlertFingerprint fingerprint) {
                 return jpa.findActiveByFingerprintJpa(fingerprint);
+            }
+
+            @Override
+            public Optional<Incident> findByFingerprintAndStartsAt(AlertFingerprint fingerprint, Instant startsAt) {
+                return jpa.findByFingerprintAndStartsAtJpa(fingerprint, startsAt);
             }
 
             @Override

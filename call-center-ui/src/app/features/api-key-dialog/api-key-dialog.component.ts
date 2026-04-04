@@ -16,7 +16,7 @@ import { AuthService } from '../../core/auth.service';
       <p style="color:#6b7280;font-size:14px;margin-bottom:16px">Enter the admin Bearer token to access the API.</p>
       <mat-form-field appearance="outline" style="width:100%">
         <mat-label>Bearer Token</mat-label>
-        <input matInput [(ngModel)]="token" type="password" placeholder="dev-admin-key" (keyup.enter)="save()" />
+        <input matInput [(ngModel)]="token" type="password" placeholder="Enter your admin API key" (keyup.enter)="save()" />
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
