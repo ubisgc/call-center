@@ -9,9 +9,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.jboss.logging.Logger;
 
 @ApplicationScoped
 public class TestMetricService {
+
+    private static final Logger LOG = Logger.getLogger(TestMetricService.class);
 
     private final ConcurrentHashMap<String, AtomicInteger> gaugeValues = new ConcurrentHashMap<>();
 
@@ -19,6 +22,7 @@ public class TestMetricService {
     MeterRegistry registry;
 
     public void setValue(int value, Map<String, String> labels) {
+        LOG.infof("setValue called with value=%d, labels=%s", value, labels);
         String key = labels.entrySet().stream()
             .sorted(Map.Entry.comparingByKey())
             .map(e -> e.getKey() + "=" + e.getValue())

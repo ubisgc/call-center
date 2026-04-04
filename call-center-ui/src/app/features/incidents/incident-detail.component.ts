@@ -5,8 +5,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { IncidentService } from '../../core/incident.service';
 import { Incident } from '../../core/models';
-
 import { BadgeComponent } from '../../shared/badge.component';
+import { IncidentActionsService } from '../../shared/incident-actions.service';
 
 @Component({
   selector: 'app-incident-detail',
@@ -24,7 +24,7 @@ import { BadgeComponent } from '../../shared/badge.component';
         <div class="page-header" style="margin-top:12px">
           <h1 class="page-title">{{incident.alertName}}</h1>
           @if (incident.status === 'OPEN') {
-            <button mat-flat-button (click)="acknowledge()" style="background:#0e2436;color:#fff">
+            <button mat-flat-button (click)="acknowledge($event)" style="background:#0e2436;color:#fff">
               <mat-icon>check</mat-icon> Acknowledge
             </button>
           }
@@ -94,22 +94,21 @@ import { BadgeComponent } from '../../shared/badge.component';
 export class IncidentDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private incidentService = inject(IncidentService);
+  private incidentActionsService = inject(IncidentActionsService);
 
   incident?: Incident;
 
   ngOnInit() {
-    const id = this.route.snapshot.paramMap.get('id')!;
-    this.incidentService.getIncident(id).subscribe(i => this.incident = i);
+    this.reload();
   }
 
-  acknowledge() {
+  acknowledge(event: Event) {
     if (!this.incident) return;
-    const name = prompt('Acknowledged by:');
-    if (name) {
-      this.incidentService.acknowledge(this.incident.id, name).subscribe(() => {
-        const id = this.route.snapshot.paramMap.get('id')!;
-        this.incidentService.getIncident(id).subscribe(i => this.incident = i);
-      });
-    }
+    this.incidentActionsService.acknowledge(this.incident, event, () => this.reload());
+  }
+
+  private reload() {
+    const id = this.route.snapshot.paramMap.get('id')!;
+    this.incidentService.getIncident(id).subscribe(i => this.incident = i);
   }
 }
