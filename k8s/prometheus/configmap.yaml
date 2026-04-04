@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: call-center
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets: ['alertmanager:9093']
+
+    rule_files:
+      - /etc/prometheus/alert-rules.yaml
+
+    scrape_configs:
+      - job_name: 'call-center'
+        metrics_path: /q/metrics
+        static_configs:
+          - targets: ['call-center:8080']
+
+  alert-rules.yaml: |
+    groups:
+      - name: test
+        rules:
+          - alert: TestAlarmFired
+            expr: call_center_test_alarm == 1
+            for: 0m
+            labels:
+              severity: critical
+              alertname: TestAlarmFired
+            annotations:
+              description: "Test alarm metric is 1 - manually triggered"
